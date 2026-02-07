@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UK Arms Exports | Interactive Data Visualization</title>
+    <meta name="description" content="Interactive visualization of UK arms export data by region and destination country">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-dark: #0a0e27;
+            --bg-card: #1a1f3a;
+            --text-primary: #e8eaf6;
+            --text-secondary: #9fa8da;
+            --accent-red: #ef5350;
+            --accent-orange: #ff9800;
+            --accent-blue: #42a5f5;
+            --accent-green: #66bb6a;
+            --border: #2d3454;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            line-height: 1.6;
+            padding: 1rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding: 1.5rem 0;
+        }
+
+        h1 {
+            font-size: clamp(1.75rem, 5vw, 2.5rem);
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, var(--accent-red), var(--accent-orange));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: clamp(0.9rem, 2.5vw, 1.1rem);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+        }
+
+        .stat-value {
+            font-size: clamp(1.5rem, 4vw, 2rem);
+            font-weight: 700;
+            color: var(--accent-blue);
+            display: block;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .chart-container {
+            background: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-title {
+            font-size: 1.25rem;
+            margin-bottom: 1rem;
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+        }
+
+        @media (min-width: 768px) {
+            .chart-wrapper {
+                height: 400px;
+            }
+        }
+
+        .top-destinations {
+            display: grid;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+
+        .destination-item {
+            background: var(--bg-card);
+            padding: 1rem;
+            border-radius: 8px;
+            border-left: 4px solid var(--accent-red);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s;
+        }
+
+        .destination-item:hover {
+            transform: translateX(4px);
+        }
+
+        .destination-name {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .destination-value {
+            color: var(--accent-orange);
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .context-box {
+            background: linear-gradient(135deg, rgba(239, 83, 80, 0.1), rgba(255, 152, 0, 0.1));
+            border: 1px solid var(--accent-red);
+            padding: 1.5rem;
+            border-radius: 12px;
+            margin-top: 2rem;
+        }
+
+        .context-box h3 {
+            color: var(--accent-red);
+            margin-bottom: 0.75rem;
+            font-size: 1.1rem;
+        }
+
+        .context-box p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            line-height: 1.7;
+        }
+
+        .context-box ul {
+            margin-top: 1rem;
+            padding-left: 1.5rem;
+            color: var(--text-secondary);
+        }
+
+        .context-box li {
+            margin-bottom: 0.5rem;
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            padding: 2rem 0;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border);
+        }
+
+        footer a {
+            color: var(--accent-blue);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: var(--accent-red);
+            color: white;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin-left: 0.5rem;
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 0.5rem;
+            }
+
+            .chart-container {
+                padding: 1rem;
+            }
+
+            .stat-card {
+                padding: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🇬🇧 UK Arms Exports</h1>
+            <p class="subtitle">Data Visualization · 2020-2024</p>
+        </header>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-value">#7</span>
+                <span class="stat-label">Global Ranking</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">3.6%</span>
+                <span class="stat-label">Global Share</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">£14.5bn</span>
+                <span class="stat-label">2023 Orders</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-value">84</span>
+                <span class="stat-label">Destinations</span>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <h2 class="chart-title">Export Value by Region (2019-2023)</h2>
+            <div class="chart-wrapper">
+                <canvas id="regionChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <h2 class="chart-title">Export Categories by Sector</h2>
+            <div class="chart-wrapper">
+                <canvas id="sectorChart"></canvas>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <h2 class="chart-title">Top 10 Export Destinations (2021-2024) <span class="badge">£ Billions</span></h2>
+            <div class="top-destinations">
+                <div class="destination-item">
+                    <span class="destination-name">🇸🇦 Saudi Arabia</span>
+                    <span class="destination-value">£4.5bn</span>
+                </div>
+                <div class="destination-item">
+                    <span class="destination-name">🇶🇦 Qatar</span>
+                    <span class="destination-value">£3.9bn</span>
+                </div>
+                <div class="destination-item">
+                    <span class="destination-name">🇺🇸 United States</span>
+                    <span class="destination-value">£2.2bn</span>
+                </div>
+                <div class="destination-item">
+                    <span class="destination-name">🇫🇷 France</span>
+                    <span class="destination-value">£840m</span>
+                </div>
+                <div class="destination-item">
+                    <span class="destination-name">🇹🇷 Turkey</span>
+                    <span class="destination-value">£832m</span>
+                </div>
+                <div class="destination-item">
+                    <span class="destination-name">🇨🇦 Canada</span>
+                    <span class="destination-value">£641m</span>
+                </div>
+                <div class="destination-item">
+                    <span class="destination-name">🇮🇹 Italy</span>
+                    <span class="destination-value">£586m</span>
+                </div>
+                <div class="destination-item">
+                    <span class="destination-name">🇹🇼 Taiwan</span>
+                    <span class="destination-value">£362m</span>
+                </div>
+                <div class="destination-item">
+                    <span class="destination-name">🇰🇷 South Korea</span>
+                    <span class="destination-value">£301m</span>
+                </div>
+                <div class="destination-item">
+                    <span class="destination-name">🇬🇧 Germany</span>
+                    <span class="destination-value">£290m</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="chart-container">
+            <h2 class="chart-title">UK Global Arms Export Trend (2015-2024)</h2>
+            <div class="chart-wrapper">
+                <canvas id="trendChart"></canvas>
+            </div>
+        </div>
+
+        <div class="context-box">
+            <h3>⚠️ Key Context & Concerns</h3>
+            <p>The UK is the world's 7th largest arms exporter (2020-2024), with aircraft accounting for 37% of total exports. Recent analysis reveals significant concerns:</p>
+            <ul>
+                <li><strong>Human Rights Overlap:</strong> At least 23 recipient countries used explosive weapons in populated areas during the export period (2021-2024), resulting in over 59,000 civilian casualties</li>
+                <li><strong>Major Controversies:</strong> Exports to Saudi Arabia (£4.5bn) continued despite use in Yemen conflict; sales to countries classified as "not free" totaled £1.3bn in 2019</li>
+                <li><strong>Legal Obligations:</strong> Under the Arms Trade Treaty, the UK must refuse licenses if there's a "clear risk" weapons might be used in violations of international humanitarian law</li>
+                <li><strong>Recent Developments:</strong> October 2024 saw an £8bn deal with Turkey for 20 Eurofighter Typhoons; UK courts ruled F-35 parts exports to Israel lawful in June 2025</li>
+            </ul>
+        </div>
+
+        <footer>
+            <p><strong>Data Sources:</strong> House of Commons Library, SIPRI Arms Transfer Database, Action on Armed Violence (AOAV)</p>
+            <p style="margin-top: 0.5rem;">Visualization created February 2026 · <a href="https://commonslibrary.parliament.uk/research-briefings/cbp-8310/" target="_blank">View Source Data</a></p>
+        </footer>
+    </div>
+
+    <script>
+        // Chart.js global defaults
+        Chart.defaults.color = '#9fa8da';
+        Chart.defaults.borderColor = '#2d3454';
+        Chart.defaults.font.family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+
+        // Region Chart
+        const regionCtx = document.getElementById('regionChart').getContext('2d');
+        new Chart(regionCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Europe', 'Middle East', 'North America', 'Asia Pacific', 'Other'],
+                datasets: [{
+                    data: [34, 32, 18, 12, 4],
+                    backgroundColor: [
+                        '#42a5f5',
+                        '#ef5350',
+                        '#66bb6a',
+                        '#ff9800',
+                        '#ab47bc'
+                    ],
+                    borderWidth: 2,
+                    borderColor: '#1a1f3a'
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            padding: 15,
+                            font: {
+                                size: 12
+                            }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.parsed + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+
+        // Sector Chart
+        const sectorCtx = document.getElementById('sectorChart').getContext('2d');
+        new Chart(sectorCtx, {
+            type: 'bar',
+            data: {
+                labels: ['Aerospace', 'Naval', 'Land Systems', 'Electronics', 'Services', 'Other'],
+                datasets: [{
+                    label: '% of Total Exports',
+                    data: [56, 18, 12, 8, 4, 2],
+                    backgroundColor: '#ef5350',
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: window.innerWidth < 640 ? 'y' : 'x',
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            callback: function(value) {
+                                return value + '%';
+                            }
+                        },
+                        grid: {
+                            color: '#2d3454'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+
+        // Trend Chart
+        const trendCtx = document.getElementById('trendChart').getContext('2d');
+        new Chart(trendCtx, {
+            type: 'line',
+            data: {
+                labels: ['2015', '2016', '2017', '2018', '2019', '2020', '2021', '2022', '2023', '2024'],
+                datasets: [{
+                    label: 'SIPRI TIV (millions)',
+                    data: [890, 1100, 980, 850, 920, 760, 830, 950, 1320, 756],
+                    borderColor: '#42a5f5',
+                    backgroundColor: 'rgba(66, 165, 245, 0.1)',
+                    fill: true,
+                    tension: 0.4,
+                    pointRadius: 4,
+                    pointHoverRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: '#2d3454'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+
+        // Handle window resize for chart orientation
+        window.addEventListener('resize', () => {
+            if (window.innerWidth < 640) {
+                sectorChart.options.indexAxis = 'y';
+            } else {
+                sectorChart.options.indexAxis = 'x';
+            }
+            sectorChart.update();
+        });
+    </script>
+</body>
+</html>
